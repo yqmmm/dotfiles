@@ -1,0 +1,22 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "quick-audio-input",
+  "title": "Audio Input Switcher",
+  "description": "Quickly view and switch macOS audio input devices.",
+  "icon": "microphone.png",
+  "author": "yuqianmian",
+  "license": "MIT",
+  "platforms": ["macOS"],
+  "categories": ["Productivity", "System"],
+  "commands": [{
+    "name": "switch-input",
+    "title": "Switch Input Device",
+    "subtitle": "Audio Input Switcher",
+    "description": "Search available microphones, see the current device, and press Return to switch.",
+    "keywords": ["mic", "microphone", "audio", "input", "麦克风", "声音"],
+    "mode": "view"
+  }],
+  "dependencies": {"@raycast/api": "latest"},
+  "devDependencies": {"@types/node": "^22.0.0", "@types/react": "^19.0.0", "typescript": "^5.9.0", "react": "^19.0.0"},
+  "scripts": {"build": "ray build -e dist", "dev": "ray develop", "typecheck": "tsc --noEmit"}
+}

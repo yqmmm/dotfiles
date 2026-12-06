@@ -35,3 +35,16 @@ make -C "$HOME/.dotfiles" skills AGENT_SKILLS_TARGET="$HOME/.claude/skills"
 ```
 
 The real skill files remain in `agent-skills`; neither installation path contains a separate copy.
+
+## Raycast extensions
+
+[Audio Input Switcher](raycast/audio-input-switcher) lists available microphones and switches the default macOS input device on demand.
+
+```sh
+brew install switchaudio-osx
+cd "$HOME/.dotfiles/raycast/audio-input-switcher"
+npm ci
+npm run dev
+```
+
+After the extension is imported, stop the development process with Ctrl+C. Search for **Switch Input Device** in Raycast; the command remains installed.
