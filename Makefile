@@ -5,8 +5,10 @@ UNAME_S := $(shell uname -s)
 DOTFILES_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 AGENT_SKILLS_DIR ?= $(HOME)/code/agent-skills
 AGENT_SKILLS_TARGET ?= $(HOME)/.agents/skills
+AGENT_INSTRUCTIONS_SOURCE ?= $(AGENT_SKILLS_DIR)/AGENTS.md
+AGENT_INSTRUCTIONS_TARGETS ?= $(HOME)/.codex/AGENTS.md $(HOME)/.gemini/GEMINI.md
 
-install: alacritty ghostty nvim tmux zellij mpv skills
+install: alacritty ghostty nvim tmux zellij mpv skills agents
 
 skills:
 	@[ -d "$(AGENT_SKILLS_DIR)" ] || { printf 'Clone agent-skills into %s first\n' "$(AGENT_SKILLS_DIR)" >&2; exit 1; }
@@ -26,6 +28,23 @@ skills:
 			printf 'Refusing to replace existing skill: %s\n' "$$target" >&2; exit 1; \
 		fi; \
 		ln -s "$$skill" "$$target" || exit 1; \
+	done
+
+agents:
+	@[ -f "$(AGENT_INSTRUCTIONS_SOURCE)" ] || { printf 'Missing agent instructions source: %s\n' "$(AGENT_INSTRUCTIONS_SOURCE)" >&2; exit 1; }
+	@for target in $(AGENT_INSTRUCTIONS_TARGETS); do \
+		mkdir -p "$$(dirname "$$target")" || exit 1; \
+		if [ -L "$$target" ]; then \
+			previous=$$(readlink "$$target"); \
+			[ "$$previous" != "$(AGENT_INSTRUCTIONS_SOURCE)" ] || continue; \
+			if [ "$$previous" = "$(AGENT_SKILLS_DIR)/codex/AGENTS.md" ]; then \
+				rm "$$target" || exit 1; \
+			else printf 'Refusing to replace existing instructions: %s\n' "$$target" >&2; exit 1; fi; \
+		fi; \
+		if [ -e "$$target" ] || [ -L "$$target" ]; then \
+			printf 'Refusing to replace existing instructions: %s\n' "$$target" >&2; exit 1; \
+		fi; \
+		ln -s "$(AGENT_INSTRUCTIONS_SOURCE)" "$$target" || exit 1; \
 	done
 
 kitty:
@@ -110,4 +129,4 @@ git:
 	git config --global user.name "Qianmian Yu"
 	git config --global user.email "im.qianmian.yu@gmail.com"
 
-.PHONY: all install skills alacritty nvim tmux zellij fzf karabiner asdf pythonic kitty ghostty qtile kmonad font zsh
+.PHONY: all install skills agents alacritty nvim tmux zellij fzf karabiner asdf pythonic kitty ghostty qtile kmonad font zsh

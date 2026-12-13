@@ -36,6 +36,16 @@ make -C "$HOME/.dotfiles" skills AGENT_SKILLS_TARGET="$HOME/.claude/skills"
 
 The real skill files remain in `agent-skills`; neither installation path contains a separate copy.
 
+### Global instructions
+
+Personal cross-agent instructions live at `~/code/agent-skills/AGENTS.md`. Install or refresh symlinks for Codex (`~/.codex/AGENTS.md`) and Antigravity / Gemini CLI (`~/.gemini/GEMINI.md`) via:
+
+```sh
+make -C "$HOME/.dotfiles" agents
+```
+
+`make install` also includes this step. Re-running it is safe; it upgrades links from the former `codex/AGENTS.md` path and refuses to replace unrelated files or links. Override `AGENT_INSTRUCTIONS_TARGETS` to link for additional agents (for example `$HOME/.claude/CLAUDE.md`).
+
 ## Raycast extensions
 
 [Audio Input Switcher](raycast/audio-input-switcher) lists available microphones and switches the default macOS input device on demand.
