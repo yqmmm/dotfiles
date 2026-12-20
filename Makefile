@@ -130,3 +130,16 @@ git:
 	git config --global user.email "im.qianmian.yu@gmail.com"
 
 .PHONY: all install skills agents alacritty nvim tmux zellij fzf karabiner asdf pythonic kitty ghostty qtile kmonad font zsh
+
+.PHONY: nosleep nosleep-test nosleep-uninstall
+nosleep: nosleep-test
+	/bin/sh nosleep/install.sh
+
+nosleep-test:
+	/usr/bin/plutil -lint nosleep/com.yuqianmian.nosleep.plist
+	/bin/sh -n nosleep/install.sh
+	/bin/sh -n nosleep/nosleep
+	/usr/bin/ruby --disable-gems nosleep/test.rb
+
+nosleep-uninstall:
+	/bin/sh nosleep/install.sh uninstall

@@ -58,3 +58,7 @@ npm run dev
 ```
 
 After the extension is imported, stop the development process with Ctrl+C. Search for **Switch Input Device** in Raycast; the command remains installed.
+
+## macOS sleep timer
+
+Install [nosleep](nosleep/README.md) separately with `make -C ~/.dotfiles nosleep`. Run `nosleep 30m` to start a session and `nosleep off` to end it early.

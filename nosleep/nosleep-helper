@@ -1,0 +1,130 @@
+#!/usr/bin/ruby --disable-gems
+require 'json'
+require 'date'
+require 'open3'
+
+class NoSleep
+  LABEL = 'com.yuqianmian.nosleep'
+  DIR = "/private/var/db/#{LABEL}"
+  def initialize(dir = DIR)
+    @path = "#{dir}/session.json"
+  end
+
+  def read(*args)
+    out, result = Open3.capture2(*args)
+    raise "#{args.first} failed" unless result.success?
+    out
+  end
+
+  def disabled?
+    flag = read('/usr/sbin/ioreg', '-r', '-d', '1', '-c', 'IOPMrootDomain')[/"SleepDisabled" = (Yes|No)/, 1]
+    raise 'Cannot read SleepDisabled' unless flag
+    flag == 'Yes'
+  end
+
+  def set(value)
+    read('/usr/bin/pmset', '-a', 'disablesleep', value ? '1' : '0')
+    10.times do
+      return if disabled? == value
+      sleep 0.1
+    end
+    raise 'Could not verify pmset. Check nosleep status.'
+  end
+
+  def boot
+    id = read('/usr/sbin/sysctl', '-n', 'kern.bootsessionuuid').strip
+    raise 'Missing boot ID' unless id.match?(/\A[0-9a-f-]{36}\z/i)
+    id
+  end
+
+  def low?
+    report = read('/usr/bin/pmset', '-g', 'batt')
+    return false unless report.include?("drawing from 'Battery Power'")
+    percent = report[/(\d+)%/, 1]
+    raise 'Cannot read battery level' unless percent
+    percent.to_i < 15
+  end
+
+  def deadline(args, now)
+    return nil if args == ['on']
+    if args.length == 2 && args.first == 'until' && args.last =~ /\A([01]\d|2[0-3]):([0-5]\d)\z/
+      h, m = $1.to_i, $2.to_i
+      day = now.to_date
+      day += 1 if Time.local(day.year, day.month, day.day, h, m) <= now
+      return Time.local(day.year, day.month, day.day, h, m).to_i
+    end
+    if args.length == 1 && args.first =~ /\A(?:(\d{1,5})h)?(?:(\d{1,5})m)?\z/
+      mins = $1.to_i * 60 + $2.to_i
+      return now.to_i + mins * 60 if mins > 0
+    end
+    raise 'Usage: nosleep 30m | 2h | 1h30m | until HH:MM | on | off | status'
+  end
+
+  def save(state)
+    tmp = @path + '.new'
+    File.open(tmp, 'w', 0644) { |f| f.write(JSON.generate(state)); f.fsync }
+    File.rename(tmp, @path)
+  end
+
+  def restore(state)
+    set(state.fetch('original')) if disabled? != state.fetch('original')
+    File.unlink(@path)
+    puts 'Restored previous sleep policy.'
+  end
+
+  def ready!
+    read('/bin/launchctl', 'print', "system/#{LABEL}")
+  end
+
+  def run(args, now = Time.now)
+    state = File.exist?(@path) ? JSON.parse(File.read(@path)) : nil
+    if args == ['status']
+      puts "SleepDisabled: #{disabled? ? 1 : 0}"
+      return puts('No managed session.') unless state
+      expiry = state['until']
+      puts(expiry ? "Restore: #{Time.at(expiry)} (#{[expiry-now.to_i,0].max}s left)" : 'No time limit.')
+      return
+    end
+    if args == ['tick'] || args == ['off']
+      return unless state
+      return restore(state) if args == ['off'] || state['boot'] != boot ||
+        (state['until'] && now.to_i >= state['until']) || low? || !disabled?
+      return
+    end
+
+    expiry = deadline(args, now)
+    ready!
+    raise 'Battery below 15%. Connect power first.' if low?
+    id = boot
+    original = disabled?
+    raise 'Sleep already disabled outside nosleep. No changes made.' if original && !state
+    # Arm recovery before changing the system. A replacement keeps the original policy.
+    state = {'original'=>state ? state.fetch('original') : original, 'boot'=>id, 'until'=>expiry}
+    save(state)
+    begin
+      set(true) unless original
+    rescue StandardError
+      restore(state)
+      raise
+    end
+    run(['status'], now)
+  end
+end
+
+if __FILE__ == $PROGRAM_NAME
+  begin
+    tool = NoSleep.new
+    if ARGV == ['status']
+      tool.run(ARGV)
+    else
+      abort 'Requires administrator access' unless Process.uid.zero?
+      File.umask(0022)
+      File.open("#{NoSleep::DIR}/lock", 'w', 0600) do |lock|
+        lock.flock(File::LOCK_EX)
+        tool.run(ARGV)
+      end
+    end
+  rescue StandardError => e
+    abort e.message
+  end
+end

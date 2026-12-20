@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+helper=/Library/PrivilegedHelperTools/com.yuqianmian.nosleep
+case ${1:-status} in
+  -h|--help|help) echo 'nosleep [status | 30m | 2h | 1h30m | until HH:MM | on | off]'; exit 0 ;;
+  status) exec "$helper" status ;;
+  on|off|until|[0-9]*) exec /usr/bin/sudo "$helper" "$@" ;;
+  *) echo 'Run nosleep --help' >&2; exit 2 ;;
+esac
